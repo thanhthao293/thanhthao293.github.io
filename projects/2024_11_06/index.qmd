@@ -47,7 +47,7 @@ library(tidyr)
 
 ```{r}
 # read in data
-plant <- read.csv("C:/Users/thaon/OneDrive/miami university/sta 660/[Project 4] Plant Origin Compounds Effect on Fungal Morphogenesis/LeeDataFungalMorphogenesis.csv")
+plant <- read.csv("C:/Users/thaon/Documents/miami university/sta 660/[Project 4] Plant Origin Compounds Effect on Fungal Morphogenesis/LeeDataFungalMorphogenesis.csv")
 
 # rename columns
 colnames(plant) <- c("treatment", "rep", "tube", "no_change", "GT_only", "PH_only",

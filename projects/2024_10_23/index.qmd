@@ -24,8 +24,8 @@ library(tidyr)
 
 ```{r}
 # read in data
-stu <- read.csv("C:/Users/thaon/OneDrive/miami university/sta 660/[Project 3] MU Annual Commuting Mileage Estimation/student_distances_90miles_no_ address.csv")
-emp <- read.csv("C:/Users/thaon/OneDrive/miami university/sta 660/[Project 3] MU Annual Commuting Mileage Estimation/employee_distances_90miles_no_ address.csv")
+stu <- read.csv("C:/Users/thaon/Documents/miami university/sta 660/[Project 3] MU Annual Commuting Mileage Estimation/student_distances_90miles_no_ address.csv")
+emp <- read.csv("C:/Users/thaon/Documents/miami university/sta 660/[Project 3] MU Annual Commuting Mileage Estimation/employee_distances_90miles_no_ address.csv")
 ```
 
 ## **1. Introduction**
