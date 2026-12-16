@@ -1,0 +1,418 @@
+---
+title: "index"
+format:
+  html:
+    embed-resources: true
+    page-layout: full
+    theme: united
+    toc: true
+    toc-location: left
+execute:
+  echo: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set()
+```
+
+```{r, message=FALSE, warning=FALSE}
+# run libraries
+library(dplyr)
+library(lubridate)
+library(ggforce)
+library(ggplot2)
+library(ggtext)
+```
+
+```{r}
+# read in data 
+honey <- read.csv("data/honeyproduction.csv")
+
+cpi <- read.csv("data/cpi.csv")
+
+knitr::opts_chunk$set(
+  dev = "ragg_png"
+)
+```
+
+```{r}
+# pre-process data
+cpi <- cpi |>
+  rename(
+    date = observation_date,
+    cpi = CPIAUCSL
+  ) 
+```
+
+
+## Questions to consider
+
+- How has colonies/production yield/production value changed over the years?
+- Which are the leading states in terms of colonies/production yield/production value? How do the rankings change over the years?
+- Has honey price changed over the years?
+
+## EDA 
+
+```{r}
+# state appearance per year
+honey |>
+  count(state)
+
+# number of states
+length(unique(honey$state))
+
+# unique states
+unique(honey$state)
+```
+
+"The exclusion of certain states like Connecticut (CT) from specific state-level data in the annual USDA NASS Honey Production Survey comes down to strict federal confidentiality laws.The primary reason is market concentration and a low number of qualifying commercial operations in those specific states.
+The "Individual Disclosure" RuleThe USDA's National Agricultural Statistics Service (NASS) operates under federal mandates—specifically 7 U.S.C. 2276—which strictly prohibit the government from publishing statistics that could reveal the private financial, production, or operational data of any individual farm or business.
+If NASS publishes the total honey production, number of colonies, and average price for a state like Connecticut, it risks violating this law because of how its data is collected:The "5 or More Hives" Threshold: State-level honey production reports only track data for operations that manage five or more honey-producing colonies.Hobbyist vs. Commercial Reality: In states like Connecticut, the vast majority of beekeepers are small-scale hobbyists with fewer than 5 hives. There are very few larger, commercial, or sideline operations that meet the USDA's survey threshold.The Risk of Exposure: If a state only has one, two, or three commercial honey operations that fit the survey criteria, publishing the state's total figures makes it incredibly easy for competitors or the public to mathematically figure out exactly how much honey those specific operations produced, what prices they charged, and what their inventory looks like."
+
+Total years/appearances: 15 
+- MD: 6 
+- OK: 6 
+- SC: 3
+
+Some (6) other states are excluded: AK, CT, DE, MI, NH, RI
+
+
+```{r}
+# total colonies per year for each state
+honey |>
+  group_by(year, state) |>
+  ggplot(aes(x = year, y = numcol, color=state)) +
+  geom_line()
+```
+
+```{r}
+# total production per year for each state
+honey |>
+  group_by(year, state) |> 
+  summarize(total_prod = sum(totalprod)) |>
+  ggplot(aes(x = year, y = total_prod, color = state)) +
+    geom_line() +
+    geom_point()
+```
+```{r}
+# total production value per year
+honey |>
+  group_by(year) |>
+  summarize(total_value = sum(prodvalue)) |>
+  ggplot(aes(x = year, y = total_value)) +
+    geom_line()
+
+# total production value per year for each state
+honey |>
+  group_by(year, state) |>
+  summarize(total_value = sum(prodvalue)) |>
+  ggplot(aes(x = year, y = total_value, color=state)) +
+    geom_line()
+```
+
+```{r}
+honey |>
+  group_by(year) |>
+  summarize(
+    avg_yieldpercol = mean(yieldpercol)
+  ) |>
+  ggplot() +
+    geom_line(
+      aes(x = year, y = avg_yieldpercol), color = "black"
+    )
+```
+
+```{r}
+# total stocks per year
+honey |>
+  group_by(year) |>
+  summarize(total_stocks = sum(stocks)) |>
+  ggplot(aes(x = year, y = total_stocks)) +
+  geom_line()
+```
+
+---
+
+## Total Colonies vs Average Yield per Colony
+
+```{r fig.height = 5, fig.width = 10}
+# index for total colonies per year
+yearly_col_index <- honey |>
+  group_by(year) |>
+  summarize(total_col = sum(numcol)) |>
+  mutate(index_pct = round(total_col / first(total_col) * 100, 2))
+
+# average yield per colonies 
+yearly_yield_index <- honey |>
+  group_by(year) |>
+  summarize(
+    total_prod = sum(totalprod),
+    total_cols = sum(numcol),
+    avg_yield = round(total_prod/total_cols, 2)
+  ) |>
+  select(c(year, avg_yield)) |>
+  mutate(index_pct = round(avg_yield / first(avg_yield) * 100, 2))
+
+# compile 
+ggplot() +
+  geom_line(
+    data = yearly_yield_index,
+    aes(x = year, y = index_pct),
+    linewidth = 1,
+    color = "#095280"
+  ) +
+  geom_line(
+    data = yearly_col_index,
+    aes(x = year, y = index_pct),
+    linewidth = 1,
+    color = "#803609"
+  ) +
+  geom_point(
+    data = yearly_col_index |> filter(year == 2008),
+    aes(x = year, y = index_pct),
+    color = "#803609",
+    size = 2
+  ) +
+  geom_mark_circle(
+    data = yearly_col_index %>% slice_min(index_pct),
+    aes(
+      x = year, y = index_pct, x0 = 2010.5, y0 = 84,
+      label = "Lowest colony number on record"
+    ),
+    con.type = "straight",
+    con.cap = unit(1, "mm"),
+    description = "The US recorded just 2.3 million managed colonies in 2008",
+    expand = unit(4, "mm"),
+    label.buffer = unit(1, "mm"),
+    label.family = "Rethink Sans",
+    label.fill = "transparent",
+    label.fontsize = c(11, 9)
+  ) +
+  geom_segment(
+    aes(x = 1998, xend = 1998, y = 100, yend = 106)
+  ) +
+  annotate(
+    geom = "text",
+    x = c(1998.1, 1998.1),
+    y = c(103, 105),
+    label = c("Colony number: 2.6 million", "Average yield per colony: 83.75"),
+    hjust = 0
+  ) +
+  labs(
+    title = "<span style='color: #095280;'><b>Average yield per colony</b></span><b> declines despite stable </b><span style='color: #803609;'><b>colony number</span></b>",
+    caption = "Source: National Agricultural Statistics Serivce (NASS)",
+    y = "Change compared to 1998 (%)",
+    x = " "
+  ) +
+  scale_x_continuous(
+    breaks = seq(1998, 2012, 2), 
+    minor_breaks = seq(1998, 2012, 2)
+  ) +
+  scale_y_continuous(
+    breaks = seq(60, 100, 10), 
+    minor_breaks = seq(60, 100, 10)
+  ) +
+  theme_minimal(
+   base_family = "Rethink Sans"
+  ) +
+  theme(
+    plot.title.position = "plot",
+    plot.title = element_markdown(family = "Rethink Sans", size = 14, margin = margin(b = 1, unit = "mm")),
+    plot.caption = element_text(face = "italic", size = 10, margin = margin(t = 0, b = 0, unit = "mm")),
+    plot.margin = unit(c(5, 5, 3, 5), "mm")
+  ) +
+  coord_cartesian(clip = "off")
+```
+
+## Production Yield in relation to Production Value
+
+```{r fig.height = 6, fig.width = 10}
+# total production per year
+yearly_prod_index <- honey |>
+  group_by(year) |>
+  summarize(total_prod = sum(totalprod)) |>
+  mutate(index_pct = round(total_prod / first(total_prod) * 100, 2))
+
+# total production value per year
+yearly_prodvalue_index <- honey |>
+  group_by(year) |>
+  summarize(total_prodval = sum(prodvalue)) |>
+  mutate(index_pct = round(total_prodval / first(total_prodval) * 100, 2))  
+
+# compile
+ggplot() +
+  geom_line(
+    data = yearly_prod_index, 
+    aes(x = year, y = index_pct), 
+    color = '#D16E19',
+    linewidth = 1) +
+  geom_line(
+    data = yearly_prodvalue_index, 
+    aes(x = year, y = index_pct), 
+    linewidth = 1) +
+  geom_mark_circle(
+    data = yearly_col_index %>% slice_min(index_pct),
+    aes(
+      x = year, y = index_pct, x0 = 2007.6, y0 = 85,
+      label = "Lowest colony count on record"
+    ),
+    description = "The US recorded just 2.3 million managed colonies in 2008",
+    label.family = "Rethink Sans",
+    label.fill = "transparent",
+    label.fontsize = c(10, 9),
+    label.buffer = unit(10, "mm"),
+    label.minwidth = unit(75, "mm"),
+    con.cap = unit(1, "mm"),
+    con.type = "straight"
+  ) +
+  geom_point(
+    data = yearly_col_index %>% slice_min(index_pct),
+    aes(x = year, y = index_pct),
+    size = 3,
+    color = "#008080"
+  ) +
+  labs(
+    caption = "Source: National Agricultural Statistics Serivce (NASS)",
+    title = "More colonies don't necessarily mean more honey",
+    subtitle = "<span style='color: #3E8E8E;'><b>Bee colony</b></span> remains relatively stable,
+                but <span style = 'color: #D16E19;'><b>honey production</b></span> has been on a decline") +
+  scale_x_continuous(name = " ", breaks = 1998:2012, minor_breaks = 1998:2012) +
+  scale_y_continuous(name = "Change compared to 1998 (%)", breaks = seq(60, 200, 20), limits = c(60, 200)) +
+    ## 60 previously didn't show up because the actual data doesn't extend down to 60
+  theme_minimal(
+    base_family = "Rethink Sans"
+  ) +
+  theme(
+    axis.title.y = element_text(size = 10),
+    plot.caption = element_text(face = "italic"),
+    plot.caption.position = "plot",
+    plot.title.position = "plot",
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_markdown(size = 12),
+  )
+```
+
+
+## Production Value: Nominal vs Adjusted
+
+```{r fig.height = 5, fig.width = 10}
+# calculate yearly cpi by averaging monthly values
+cpi_n <- cpi |>
+  mutate(
+    year = year(date)
+  ) |>
+  group_by(year) |>
+  summarize(
+    avg_yearly_cpi = round(mean(cpi), 3)
+  )
+
+# use base year of 2012 to get base cpi
+base_cpi <- cpi_n |>
+  filter(year == 2012) |>
+  pull(avg_yearly_cpi)
+
+# calculate nominal and adjusted production value
+yearly_prodvalues <- honey |>
+  group_by(year) |>
+  summarize(total_prodval = sum(prodvalue) / 10^6) |>
+  left_join(cpi_n, by = "year") |>
+  mutate(
+    real_total_prodval = round(total_prodval * (base_cpi / avg_yearly_cpi), 3)
+  ) |>
+  select(-avg_yearly_cpi)
+  
+
+ggplot(yearly_prodvalues) +
+  geom_line(
+    aes(x = year, y = total_prodval), 
+    color = "#878787",
+    linewidth = 1
+  ) +
+  geom_line(
+    aes(x = year, y = real_total_prodval), 
+    color = "#0E5596",
+    linewidth = 1
+  ) +
+  geom_point(
+    data = yearly_prodvalues |> filter(year == 2002),
+    aes(x = year, y = real_total_prodval),
+    color = "#0E5596",
+    size = 3
+  ) +
+  labs(
+    title = "Despite gradual decline in production, production value overall has been consistently increasing",
+    subtitle = "Production value is calculated as the product of production (lbs) and price per lb",
+    caption = "Source: National Agricultural Statistics Serivce (NASS)"
+  ) +
+  scale_x_continuous(name = " ", breaks = 1998:2012, minor_breaks = 1998:2012) +
+  scale_y_continuous(name = "Production Value (in million dollars)", breaks = seq(120, 320, 40)) +
+  annotate(
+    geom = "text",
+    x = c(1998.2, 1998, 2012, 2012),
+    y = c(275, 213, 292, 275),
+    label = c(
+      "Antidumping duties on honey\nimports from Argentina and\nChina helped boost domestic\nhoney prices",
+      "Adjusted for inflation",
+      "+53% since 1998",
+      "+92% since 1998"
+    ),
+    color = c("black", "#0E5596", "#0E5596", "#878787"),
+    family = "Rethink Sans",
+    fontface = "bold",
+    hjust = 0,
+    size = c(3, 3.5, 4, 4)
+  ) +
+  annotate(
+    geom = "curve",
+    x = 2002, xend = 2000,
+    y = 295, yend = 297,
+    arrow = arrow(length = unit(0.5, "lines"), type = "closed")
+  ) +
+  theme_minimal(
+    base_family = "Rethink Sans"
+  ) +
+  theme(
+    axis.title.y = element_text(size = 10),
+    plot.title.position = "plot",
+    plot.title = element_text(face = "bold"),
+    plot.caption = element_text(face = "italic"),
+    plot.caption.position = "plot",
+    plot.margin = margin(t = 10, b = 10, r = 100, l = 10)
+  ) +
+  coord_cartesian(clip = "off")
+```
+
+## Leading States in Production (Value)/Colonies
+
+```{r}
+# calculate yearly production value for each state over the years
+state_yrly_prod_value <- honey |>
+  group_by(year, state) |>
+  summarize(total_value = sum(totalprod))
+
+# filter top 5 in terms of production value
+top_state_prod_value <- honey |>
+  group_by(state) |>
+  summarize(total_value = sum(totalprod)) |>
+  slice_max(order_by = total_value, n = 10)
+
+state_yrly_prod_value |>
+  mutate(highlight = ifelse(state %in% top_state_prod_value$state, state, "other")) |>
+  ggplot(aes(x = year, y = total_value, group = state, color = highlight)) +
+    geom_line() 
+```
+
+
+```{r}
+ggplot(honey, aes(x = year, y = priceperlb, group = year)) +
+  geom_boxplot()
+
+ggplot(
+  honey |>
+    left_join(cpi_n, by = "year") |>
+    mutate(real_priceperlb = priceperlb * (base_cpi / avg_yearly_cpi)),
+  aes(x = year, y = real_priceperlb, group = year)
+) +
+  geom_boxplot()
+```
+
