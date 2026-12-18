@@ -135,7 +135,7 @@ honey |>
 
 ## Total Colonies vs Average Yield per Colony
 
-```{r fig.height = 5, fig.width = 10}
+```{r fig.height = 5.5, fig.width = 10}
 # index for total colonies per year
 yearly_col_index <- honey |>
   group_by(year) |>
@@ -155,6 +155,7 @@ yearly_yield_index <- honey |>
 
 # compile 
 ggplot() +
+  ########## construction
   geom_line(
     data = yearly_yield_index,
     aes(x = year, y = index_pct),
@@ -167,7 +168,8 @@ ggplot() +
     linewidth = 1,
     color = "#803609"
   ) +
-  geom_point(
+  ########## annotation
+  geom_point(# for geom_mark_circle
     data = yearly_col_index |> filter(year == 2008),
     aes(x = year, y = index_pct),
     color = "#803609",
@@ -176,7 +178,7 @@ ggplot() +
   geom_mark_circle(
     data = yearly_col_index %>% slice_min(index_pct),
     aes(
-      x = year, y = index_pct, x0 = 2010.5, y0 = 84,
+      x = year, y = index_pct, x0 = 2012.5, y0 = 84,
       label = "Lowest colony number on record"
     ),
     con.type = "straight",
@@ -186,20 +188,36 @@ ggplot() +
     label.buffer = unit(1, "mm"),
     label.family = "Rethink Sans",
     label.fill = "transparent",
-    label.fontsize = c(11, 9)
+    label.fontsize = c(11, 10)
+  ) +
+  geom_point(# for end-of-line points
+    data = yearly_col_index |> filter(year == 2012),
+    aes(x = year, y = index_pct),
+    color = "#803609",
+    size = 2
+  ) +
+  geom_point(
+    data = yearly_yield_index |> filter(year == 2012),
+    aes(x = year, y = index_pct),
+    color = "#095280",
+    size = 2
   ) +
   geom_segment(
-    aes(x = 1998, xend = 1998, y = 100, yend = 106)
+    aes(x = 1998, xend = 1998, y = 100.5, yend = 104.5)
   ) +
   annotate(
     geom = "text",
-    x = c(1998.1, 1998.1),
-    y = c(103, 105),
-    label = c("Colony number: 2.6 million", "Average yield per colony: 83.75"),
+    x = c(1998.1, 1998.1, 2012.2, 2012.2),
+    y = c(102.5, 104, 95.8, 67),
+    label = c("Colony number: 2.6 million", "Average yield per colony: 83.75 lbs/col", "2.5 million", "56.2 lbs/col"),
+    color = c("black", "black", "#803609", "#095280"),
+    fontface = c("plain", "plain", "bold", "bold"),
+    size = 10 / .pt,
     hjust = 0
   ) +
+  ########## customization
   labs(
-    title = "<span style='color: #095280;'><b>Average yield per colony</b></span><b> declines despite stable </b><span style='color: #803609;'><b>colony number</span></b>",
+    title = "<span style='color: #095280;'><b>Average honey yield per colony</b></span><b> declines despite stable </b><span style='color: #803609;'><b>colony numbers</span></b><b> in the US</b>",
     caption = "Source: National Agricultural Statistics Serivce (NASS)",
     y = "Change compared to 1998 (%)",
     x = " "
@@ -217,9 +235,9 @@ ggplot() +
   ) +
   theme(
     plot.title.position = "plot",
-    plot.title = element_markdown(family = "Rethink Sans", size = 14, margin = margin(b = 1, unit = "mm")),
+    plot.title = element_markdown(family = "Rethink Sans", size = 16, margin = margin(b = 3, unit = "mm")),
     plot.caption = element_text(face = "italic", size = 10, margin = margin(t = 0, b = 0, unit = "mm")),
-    plot.margin = unit(c(5, 5, 3, 5), "mm")
+    plot.margin = unit(c(5, 10, 3, 5), "mm")
   ) +
   coord_cartesian(clip = "off")
 ```
